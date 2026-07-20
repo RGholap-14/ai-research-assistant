@@ -1,27 +1,63 @@
 import { useState } from "react";
+import Header from "./components/Header";
+import ChatBox from "./components/ChatBox";
+import ChatInput from "./components/ChatInput";
+import BackendStatus from "./components/BackendStatus";
+import { getHelloMessage } from "./services/api";
+
 
 function App() {
-  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([
+    {
+      sender: "AI",
+      text: "Hello! Ask me anything."
+    }
+  ]);
 
-  const getMessage = async () => {
-    const response = await fetch("http://127.0.0.1:8000/hello");
+  const [input, setInput] = useState("");
 
-    const data = await response.json();
 
-    setMessage(data.message);
+//   const getMessage = async () => {
+//   try {
+//     const data = await getHelloMessage();
+//     setMessages(data.message);
+//   } catch (error) {
+//     setMessages(error.message);
+//   }
+// };
+
+  const sendMessage = () => {
+    if (!input.trim()) return;
+
+    setMessages([
+      ...messages,
+      {
+        sender: "You",
+        text: input
+      },
+      {
+        sender: "AI",
+        text: "This is a mock response."
+      }
+    ]);
+
+    setInput("");
   };
 
   return (
     <div style={{ padding: "40px" }}>
-      <h1>AI Research Assistant</h1>
+      <Header />
 
-      <button onClick={getMessage}>
-        Connect Backend
-      </button>
+      <ChatBox messages={messages} />
 
-      <h2>{message}</h2>
+      <ChatInput
+        input={input}
+        setInput={setInput}
+        onSend={sendMessage}
+      />
     </div>
   );
+
 }
 
 export default App;
