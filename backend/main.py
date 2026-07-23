@@ -1,5 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+class ChatRequest(BaseModel):
+    message: str
 
 app = FastAPI()
 
@@ -22,3 +26,9 @@ def hello():
     return {
         "message": "Hello from FastAPI!"
     }   
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+    return {
+        "reply": f"You asked: {request.message}"
+    }
