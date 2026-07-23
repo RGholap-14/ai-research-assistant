@@ -29,6 +29,7 @@ def hello():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+    response = LLM(...)
     return {
-        "reply": f"You asked: {request.message}"
+        "reply": response
     }
