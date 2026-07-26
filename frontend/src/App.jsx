@@ -4,7 +4,7 @@ import ChatBox from "./components/ChatBox";
 import ChatInput from "./components/ChatInput";
 import BackendStatus from "./components/BackendStatus";
 import { getHelloMessage } from "./services/api";
-
+import { sendChatMessage } from "./services/api";
 
 function App() {
   const [messages, setMessages] = useState([
@@ -26,23 +26,41 @@ function App() {
 //   }
 // };
 
-  const sendMessage = () => {
-    if (!input.trim()) return;
+  const sendMessage = async () => {
+  if (!input.trim()) return;
 
-    setMessages([
-      ...messages,
-      {
-        sender: "You",
-        text: input
-      },
+  const userMessage = input;
+
+  setMessages((prev) => [
+    ...prev,
+    {
+      sender: "You",
+      text: userMessage,
+    },
+  ]);
+
+  setInput("");
+
+  try {
+    const data = await sendChatMessage(userMessage);
+
+    setMessages((prev) => [
+      ...prev,
       {
         sender: "AI",
-        text: "This is a mock response."
-      }
+        text: data.reply,
+      },
     ]);
-
-    setInput("");
-  };
+  } catch (error) {
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: "AI",
+        text: "Something went wrong.",
+      },
+    ]);
+  }
+};
 
   return (
     <div style={{ padding: "40px" }}>

@@ -1,6 +1,13 @@
+from dotenv import load_dotenv
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from services.llm_service import get_ai_response
+
+# Load environment variables
+load_dotenv()
+api_key = os.getenv("OPENAI_API_KEY")
 
 class ChatRequest(BaseModel):
     message: str
@@ -29,7 +36,8 @@ def hello():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
-    response = LLM(...)
+    reply = get_ai_response(request.message)
+
     return {
-        "reply": response
+        "reply": reply
     }
