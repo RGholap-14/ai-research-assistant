@@ -11,9 +11,17 @@ conversation = [
     {
         "role": "system",
         "content": (
-            "You are a helpful AI Research Assistant. "
-            "Give concise answers. "
-            "If you don't know the answer, say 'I don't know'."
+        """
+            You are an AI Research Assistant.
+
+            Rules:
+            1. Give accurate answers.
+            2. Keep answers concise.
+            3. Use bullet points.
+            4. If you don't know the answer, say "I don't know."
+            5. For programming questions, include a simple example.
+            6. Avoid using filler phrases like "As an AI language model" or "I am not sure."
+            """
         )
     }
 ]
@@ -37,5 +45,10 @@ def get_ai_response(user_message: str):
         }
     )
 
+ # Keep only recent messages
+    MAX_MESSAGES = 10
+
+    if len(conversation) > MAX_MESSAGES + 1:
+        conversation[:] = [conversation[0]] + conversation[-MAX_MESSAGES:]
 
     return ai_response
