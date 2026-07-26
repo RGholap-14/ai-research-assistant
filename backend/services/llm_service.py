@@ -6,20 +6,49 @@ load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
+# Conversation history
+conversation = [
+    {
+        "role": "system",
+        "content": (
+        """
+            You are an AI Research Assistant.
+
+            Rules:
+            1. Give accurate answers.
+            2. Keep answers concise.
+            3. Use bullet points.
+            4. If you don't know the answer, say "I don't know."
+            5. For programming questions, include a simple example.
+            6. Avoid using filler phrases like "As an AI language model" or "I am not sure."
+            """
+        )
+    }
+]
+
+
 def get_ai_response(user_message: str):
+    conversation.append({"role": "user", "content": user_message})
+
     response = client.chat.completions.create(
         model="gpt-4o-mini",
-        messages=[
-            {
-                "role": "system",
-                "content": "You are a helpful AI Research Assistant.Give answers in one sentence."
-                "If you don't know the answer, say 'I don't know'."
-            },
-            {
-                "role": "user",
-                "content": user_message
-            }
-        ]
+        messages=conversation
     )
 
-    return response.choices[0].message.content
+    ai_response= response.choices[0].message.content
+
+   # Save AI response
+    conversation.append(
+        {
+            "role": "assistant",
+            "content": ai_response
+        }
+    )
+
+ # Keep only recent messages
+    MAX_MESSAGES = 10
+
+    if len(conversation) > MAX_MESSAGES + 1:
+        conversation[:] = [conversation[0]] + conversation[-MAX_MESSAGES:]
+
+    return ai_response
