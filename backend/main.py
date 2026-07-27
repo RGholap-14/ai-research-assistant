@@ -4,6 +4,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.llm_service import get_ai_response
+from fastapi import UploadFile, File
+import shutil
+from services.pdf_service import extract_text
+from services.chunk_service import chunk_text
 
 # Load environment variables
 load_dotenv()
@@ -40,4 +44,20 @@ def chat(request: ChatRequest):
 
     return {
         "reply": reply
+    }
+
+@app.post("/upload")
+async def upload_pdf(file: UploadFile = File(...)):
+    file_path = f"uploads/{file.filename}"
+
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    text= extract_text(file_path)
+    chunks = chunk_text(text)
+
+    return {
+        "message": "File uploaded successfully",
+        "filename": file.filename,
+        "chunks": len(chunks)
     }

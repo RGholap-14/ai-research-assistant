@@ -5,6 +5,7 @@ import ChatInput from "./components/ChatInput";
 import BackendStatus from "./components/BackendStatus";
 import { getHelloMessage } from "./services/api";
 import { sendChatMessage } from "./services/api";
+import FileUpload from "./components/FileUpload";
 
 function App() {
   const [messages, setMessages] = useState([
@@ -65,7 +66,7 @@ function App() {
   return (
     <div style={{ padding: "40px" }}>
       <Header />
-
+      <FileUpload />
       <ChatBox messages={messages} />
 
       <ChatInput
