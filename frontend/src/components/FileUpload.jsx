@@ -9,7 +9,10 @@ function FileUpload() {
 
         try {
             const data = await uploadPDF(file);
-            alert(`Created ${data.chunks} chunks`); // Log the number of chunks from the backend
+            alert(
+                    `Created ${data.chunks} chunks and ${data.embeddings} embeddings`
+                  );// Log the number of embeddings from the backend
+
         } catch (error) {
             alert(error.message);
         }
