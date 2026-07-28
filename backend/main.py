@@ -3,11 +3,14 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from services.search_service import find_best_chunks
+from services.vector_store import load_embeddings, save_embeddings
 from services.llm_service import get_ai_response
 from fastapi import UploadFile, File
 import shutil
 from services.pdf_service import extract_text
 from services.chunk_service import chunk_text
+from services.embedding_service import create_embedding
 
 # Load environment variables
 load_dotenv()
@@ -40,7 +43,37 @@ def hello():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
-    reply = get_ai_response(request.message)
+    # Create embedding for the user's question
+    question_embedding = create_embedding(request.message)
+
+    # Load stored embeddings
+    embedding_data = load_embeddings()
+
+    # Find the most relevant chunk
+    best_chunks = find_best_chunks(
+        question_embedding,
+        embedding_data
+    )
+
+
+    print("\n===== Retrieved Chunks =====")
+
+    for i, chunk in enumerate(best_chunks, start=1):
+        print(f"\nChunk {i}")
+        print(f"Score: {chunk['score']:.4f}")
+        print(chunk["text"][:300])   # First 300 characters
+        print("-" * 50)
+
+
+    context = "\n\n".join(
+    [chunk["text"] for chunk in best_chunks]
+    )   
+
+    # Get AI response using the retrieved chunk
+    reply = get_ai_response(
+        request.message,
+        context
+    )
 
     return {
         "reply": reply
@@ -56,8 +89,21 @@ async def upload_pdf(file: UploadFile = File(...)):
     text= extract_text(file_path)
     chunks = chunk_text(text)
 
+    embedding_data = []
+
+    for chunk in chunks:
+        embedding = create_embedding(chunk)
+
+        embedding_data.append({
+            "text": chunk,
+            "embedding": embedding
+        })
+
+    save_embeddings(embedding_data)
+
     return {
         "message": "File uploaded successfully",
         "filename": file.filename,
-        "chunks": len(chunks)
+        "chunks": len(chunks),
+        "embeddings": len(embedding_data)
     }
