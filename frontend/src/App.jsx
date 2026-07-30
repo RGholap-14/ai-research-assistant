@@ -16,7 +16,8 @@ function App() {
   ]);
 
   const [input, setInput] = useState("");
-
+  const [chatId, setChatId] = useState(null);
+  const [file, setFile] = useState(null);
 
 //   const getMessage = async () => {
 //   try {
@@ -43,7 +44,7 @@ function App() {
   setInput("");
 
   try {
-    const data = await sendChatMessage(userMessage);
+    const data = await sendChatMessage(userMessage, chatId);
 
     setMessages((prev) => [
       ...prev,
@@ -61,12 +62,26 @@ function App() {
       },
     ]);
   }
-};
+  };
+
+  const handleNewChat = async () => {
+      const response = await fetch("http://127.0.0.1:8000/new-chat", {
+          method: "POST",
+      });
+
+      const data = await response.json();
+      setChatId(data.chat_id);
+      setFile(null);
+      console.log("New Chat ID:", data.chat_id);
+  };
 
   return (
     <div style={{ padding: "40px" }}>
       <Header />
-      <FileUpload />
+      <FileUpload 
+      chatId={chatId}
+      file={file}
+      setFile={setFile} />
       <ChatBox messages={messages} />
 
       <ChatInput
@@ -74,6 +89,11 @@ function App() {
         setInput={setInput}
         onSend={sendMessage}
       />
+
+      <button onClick={handleNewChat}>
+          New Chat
+      </button>
+      <p>Current Chat: {chatId}</p>
     </div>
   );
 
