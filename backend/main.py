@@ -1,16 +1,18 @@
 from dotenv import load_dotenv
 import os
+from typing import Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.search_service import find_best_chunks
 from services.vector_store import load_embeddings, save_embeddings
 from services.llm_service import get_ai_response
-from fastapi import UploadFile, File
+from fastapi import UploadFile, File,Form
 import shutil
 from services.pdf_service import extract_text
 from services.chunk_service import chunk_text
 from services.embedding_service import create_embedding
+import uuid
 
 # Load environment variables
 load_dotenv()
@@ -18,6 +20,7 @@ api_key = os.getenv("OPENAI_API_KEY")
 
 class ChatRequest(BaseModel):
     message: str
+    chat_id: Optional[str] = None
 
 app = FastAPI()
 
@@ -49,10 +52,13 @@ def chat(request: ChatRequest):
     # Load stored embeddings
     embedding_data = load_embeddings()
 
-    # Find the most relevant chunk
+
+    print(f"Current Chat ID: {request.chat_id}")
+    # Find the most relevant chunk for the active chat only
     best_chunks = find_best_chunks(
         question_embedding,
-        embedding_data
+        embedding_data,
+        chat_id=request.chat_id
     )
 
 
@@ -60,6 +66,7 @@ def chat(request: ChatRequest):
 
     for i, chunk in enumerate(best_chunks, start=1):
         print(f"\nChunk {i}")
+        print(f"File: {chunk['filename']}")
         print(f"Score: {chunk['score']:.4f}")
         print(chunk["text"][:300])   # First 300 characters
         print("-" * 50)
@@ -80,7 +87,11 @@ def chat(request: ChatRequest):
     }
 
 @app.post("/upload")
-async def upload_pdf(file: UploadFile = File(...)):
+async def upload_pdf(
+    file: UploadFile = File(...),
+    chat_id: str = Form(...)
+):
+    print(f"Chat ID: {chat_id}")
     file_path = f"uploads/{file.filename}"
 
     with open(file_path, "wb") as buffer:
@@ -95,6 +106,8 @@ async def upload_pdf(file: UploadFile = File(...)):
         embedding = create_embedding(chunk)
 
         embedding_data.append({
+            "chat_id": chat_id,
+            "filename": file.filename,
             "text": chunk,
             "embedding": embedding
         })
@@ -106,4 +119,13 @@ async def upload_pdf(file: UploadFile = File(...)):
         "filename": file.filename,
         "chunks": len(chunks),
         "embeddings": len(embedding_data)
+    }
+
+@app.post("/new-chat")
+def new_chat():
+
+    chat_id = str(uuid.uuid4())
+
+    return {
+        "chat_id": chat_id
     }

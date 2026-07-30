@@ -10,13 +10,13 @@ export async function getHelloMessage() {
   return response.json();
 }
 
-export async function sendChatMessage(message) {
+export async function sendChatMessage(message, chatId) {
   const response = await fetch(`${BASE_URL}/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, chat_id: chatId }),
   });
 
   if (!response.ok) {
@@ -26,9 +26,10 @@ export async function sendChatMessage(message) {
   return response.json();
 }
 
-export async function uploadPDF(file) {
+export async function uploadDocument(file,chatId) {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("chat_id", chatId);
 
   const response = await fetch("http://127.0.0.1:8000/upload", {
     method: "POST",
