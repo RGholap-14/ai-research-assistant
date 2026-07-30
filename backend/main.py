@@ -50,15 +50,14 @@ def chat(request: ChatRequest):
     question_embedding = create_embedding(request.message)
 
     # Load stored embeddings
-    embedding_data = load_embeddings()
+    embedding_data = load_embeddings((request.chat_id))
 
 
     print(f"Current Chat ID: {request.chat_id}")
     # Find the most relevant chunk for the active chat only
     best_chunks = find_best_chunks(
         question_embedding,
-        embedding_data,
-        chat_id=request.chat_id
+        embedding_data
     )
 
 
@@ -106,13 +105,12 @@ async def upload_pdf(
         embedding = create_embedding(chunk)
 
         embedding_data.append({
-            "chat_id": chat_id,
             "filename": file.filename,
             "text": chunk,
             "embedding": embedding
         })
 
-    save_embeddings(embedding_data)
+    save_embeddings(chat_id,embedding_data)
 
     return {
         "message": "File uploaded successfully",

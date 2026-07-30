@@ -11,18 +11,11 @@ def cosine_similarity(vec1, vec2):
     return dot_product / (magnitude1 * magnitude2)
 
 
-def find_best_chunks(question_embedding, embedding_data, chat_id=None, top_k=3):
-    filtered_embeddings = embedding_data
-
-    if chat_id is not None:
-        filtered_embeddings = [
-            item for item in embedding_data
-            if item.get("chat_id") == chat_id
-        ]
+def find_best_chunks(question_embedding, embedding_data,top_k=3):
 
     scored_chunks = []
 
-    for item in filtered_embeddings:
+    for item in embedding_data:
         print(item["filename"])
         score = cosine_similarity(question_embedding, item["embedding"])
 
