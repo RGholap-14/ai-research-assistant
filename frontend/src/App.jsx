@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import Header from "./components/Header";
 import ChatBox from "./components/ChatBox";
 import ChatInput from "./components/ChatInput";
@@ -6,6 +6,7 @@ import BackendStatus from "./components/BackendStatus";
 import { getHelloMessage } from "./services/api";
 import { sendChatMessage } from "./services/api";
 import FileUpload from "./components/FileUpload";
+import { getChats,getMessages,deleteChat } from "./services/chatService";
 
 function App() {
   const [messages, setMessages] = useState([
@@ -18,6 +19,7 @@ function App() {
   const [input, setInput] = useState("");
   const [chatId, setChatId] = useState(null);
   const [file, setFile] = useState(null);
+  const [chats, setChats] = useState([]);
 
 //   const getMessage = async () => {
 //   try {
@@ -65,23 +67,150 @@ function App() {
   };
 
   const handleNewChat = async () => {
-      const response = await fetch("http://127.0.0.1:8000/new-chat", {
-          method: "POST",
-      });
+    await createNewChat();
 
-      const data = await response.json();
-      setChatId(data.chat_id);
-      setFile(null);
-      console.log("New Chat ID:", data.chat_id);
-  };
+    setMessages([
+        {
+            sender: "AI",
+            text: "Hello! Ask me anything."
+        }
+    ]);
+
+    setFile(null);
+
+    await loadChats();
+};
+
+
+const clearChat = async () => {
+    if (!chatId)
+      alert("No active chat."); 
+      return;
+
+    await fetch("http://127.0.0.1:8000/clear-chat?chat_id=" + chatId, {
+        method: "DELETE"
+    });
+
+    setMessages([]);
+
+    if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+    }
+
+    setSelectedFile(null);
+
+    alert("Chat cleared successfully!");
+};
+
+const loadChats = async () => {
+    try {
+        const data = await getChats();
+        setChats(data);
+    } catch (err) {
+        console.error(err);
+    }
+};
+
+const createNewChat = async () => {
+    const response = await fetch("http://127.0.0.1:8000/new-chat", {
+        method: "POST",
+    });
+
+    const data = await response.json();
+
+    setChatId(data.chat_id);
+
+    return data.chat_id;
+};
+
+useEffect(() => {
+    const initialize = async () => {
+        await createNewChat();
+        await loadChats();
+    };
+
+    initialize();
+}, []);
+
+useEffect(() => {
+    console.log("chatId changed:", chatId);
+}, [chatId]);
+
+const loadConversation = async (chatId) => {
+  const messages = await getMessages(chatId);
+  setMessages(messages);
+};
 
   return (
-    <div style={{ padding: "40px" }}>
+  <div style={{ display: "flex", height: "100vh" }}>
+
+    {/* Sidebar */}
+    <div
+      style={{
+        width: "250px",
+        borderRight: "1px solid #ccc",
+        padding: "20px",
+      }}
+    >
+      <button onClick={handleNewChat}>
+        + New Chat
+      </button>
+
+      <hr />
+
+      <h3>Chats</h3>
+
+      {chats.map((chat) => (
+        <div
+    key={chat.chat_id}
+    style={{
+        padding: "10px",
+        marginBottom: "10px",
+        border: "1px solid #ddd",
+    }}
+>
+
+    <div
+        onClick={() => setChatId(chat.chat_id)}
+        style={{ cursor: "pointer" }}
+    >
+        <strong>{chat.title}</strong>
+        <br />
+        <small>{chat.created_at}</small>
+    </div>
+
+    <button
+        onClick={async () => {
+
+            await deleteChat(chat.chat_id);
+
+            await loadChats();
+
+            if (chat.chat_id === chatId) {
+                handleNewChat();
+            }
+
+        }}
+    >
+        🗑 Delete
+    </button>
+
+    </div>
+      ))}
+      
+    </div>
+
+    {/* Main Area */}
+    <div style={{ flex: 1, padding: "40px" }}>
+
       <Header />
-      <FileUpload 
-      chatId={chatId}
-      file={file}
-      setFile={setFile} />
+
+      <FileUpload
+        chatId={chatId}
+        file={file}
+        setFile={setFile}
+      />
+
       <ChatBox messages={messages} />
 
       <ChatInput
@@ -90,12 +219,16 @@ function App() {
         onSend={sendMessage}
       />
 
-      <button onClick={handleNewChat}>
-          New Chat
+      <button onClick={clearChat}>
+        Clear Chat
       </button>
+
       <p>Current Chat: {chatId}</p>
+
     </div>
-  );
+
+  </div>
+);
 
 }
 

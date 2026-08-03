@@ -5,14 +5,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.search_service import find_best_chunks
-from services.vector_store import load_embeddings, save_embeddings
+from services.vector_store import load_embeddings, save_embeddings,delete_embeddings
 from services.llm_service import get_ai_response
 from fastapi import UploadFile, File,Form
 import shutil
 from services.pdf_service import extract_text
 from services.chunk_service import chunk_text
 from services.embedding_service import create_embedding
+from services.chat_service import create_chat, get_all_chats,delete_chat
 import uuid
+from services.message_service import append_message,get_messages
+
 
 # Load environment variables
 load_dotenv()
@@ -46,6 +49,14 @@ def hello():
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+
+    if request.chat_id:
+        append_message(
+            request.chat_id,
+            "You",
+            request.message
+        )
+
     # Create embedding for the user's question
     question_embedding = create_embedding(request.message)
 
@@ -80,6 +91,13 @@ def chat(request: ChatRequest):
         request.message,
         context
     )
+
+    if request.chat_id:
+        append_message(
+            request.chat_id,
+            "AI",
+            reply
+        )
 
     return {
         "reply": reply
@@ -123,7 +141,36 @@ async def upload_pdf(
 def new_chat():
 
     chat_id = str(uuid.uuid4())
+    create_chat(chat_id)
 
     return {
         "chat_id": chat_id
+    }
+
+@app.delete("/clear-chat")
+def clear_chat(chat_id: str):
+    
+    delete_embeddings(chat_id)
+
+    return {
+        "message": "Chat cleared successfully"
+    }
+
+
+@app.get("/chats")
+def get_chats():
+    return get_all_chats()
+
+@app.get("/messages")
+def fetch_messages(chat_id: str):
+
+    return get_messages(chat_id)
+
+@app.delete("/delete-chat")
+def remove_chat(chat_id: str):
+
+    delete_chat(chat_id)
+
+    return {
+        "message": "Chat deleted successfully"
     }

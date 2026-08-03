@@ -28,3 +28,9 @@ def save_embeddings(chat_id, new_data):
 
     with open(get_file_path(chat_id), "w") as file:
         json.dump(existing_data, file, indent=4)
+
+def delete_embeddings(chat_id):
+    file_path = get_file_path(chat_id)
+
+    if os.path.exists(file_path):
+        os.remove(file_path)
