@@ -1,20 +1,36 @@
 import json
 import os
 
-FILE_PATH = "data/embeddings.json"
+STORAGE_DIR = "storage"
 
-def load_embeddings():
-    if not os.path.exists(FILE_PATH):
+os.makedirs(STORAGE_DIR, exist_ok=True)
+
+
+def get_file_path(chat_id):
+    return os.path.join(STORAGE_DIR, f"{chat_id}.json")
+
+def load_embeddings(chat_id):
+    
+    file_path = get_file_path(chat_id)
+    if not os.path.exists(file_path):
         return []
 
-    with open(FILE_PATH, "r") as file:
+    with open(file_path, "r") as file:
         return json.load(file)
 
 
-def save_embeddings(new_data):
-    existing_data = load_embeddings()
+def save_embeddings(chat_id, new_data):
+    existing_data = load_embeddings(chat_id)
 
     existing_data.extend(new_data)
 
-    with open(FILE_PATH, "w") as file:
+    file_path = get_file_path(chat_id)
+
+    with open(get_file_path(chat_id), "w") as file:
         json.dump(existing_data, file, indent=4)
+
+def delete_embeddings(chat_id):
+    file_path = get_file_path(chat_id)
+
+    if os.path.exists(file_path):
+        os.remove(file_path)
