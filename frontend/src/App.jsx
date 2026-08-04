@@ -1,4 +1,4 @@
-import { useState,useEffect } from "react";
+import { useState,useEffect,useRef  } from "react";
 import Header from "./components/Header";
 import ChatBox from "./components/ChatBox";
 import ChatInput from "./components/ChatInput";
@@ -7,6 +7,7 @@ import { getHelloMessage } from "./services/api";
 import { sendChatMessage } from "./services/api";
 import FileUpload from "./components/FileUpload";
 import { getChats,getMessages,deleteChat } from "./services/chatService";
+
 
 function App() {
   const [messages, setMessages] = useState([
@@ -20,6 +21,7 @@ function App() {
   const [chatId, setChatId] = useState(null);
   const [file, setFile] = useState(null);
   const [chats, setChats] = useState([]);
+  const initialized = useRef(false);
 
 //   const getMessage = async () => {
 //   try {
@@ -31,6 +33,15 @@ function App() {
 // };
 
   const sendMessage = async () => {
+
+  let currentChatId = chatId;
+
+  if (!currentChatId) {
+      currentChatId = await createNewChat();
+      setChatId(currentChatId);
+      await loadChats();
+  }
+
   if (!input.trim()) return;
 
   const userMessage = input;
@@ -46,7 +57,7 @@ function App() {
   setInput("");
 
   try {
-    const data = await sendChatMessage(userMessage, chatId);
+    const data = await sendChatMessage(userMessage, currentChatId);
 
     setMessages((prev) => [
       ...prev,
@@ -112,11 +123,14 @@ const loadChats = async () => {
 };
 
 const createNewChat = async () => {
+    console.log("createNewChat called");
     const response = await fetch("http://127.0.0.1:8000/new-chat", {
         method: "POST",
     });
 
     const data = await response.json();
+
+    console.log("Created chat:", data.chat_id);
 
     setChatId(data.chat_id);
 
@@ -124,8 +138,15 @@ const createNewChat = async () => {
 };
 
 useEffect(() => {
+    console.log("useEffect running");
+
+    if (initialized.current) {
+      console.log("Already initialized.");
+      return;}
+
+    initialized.current = true;
+
     const initialize = async () => {
-        await createNewChat();
         await loadChats();
     };
 

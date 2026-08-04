@@ -42,6 +42,11 @@ def delete_chat(chat_id):
     if os.path.exists(message_file):
         os.remove(message_file)
 
+    # Delete FAISS index file
+    embedding_index = f"storage/embeddings/{chat_id}.index"
+    if os.path.exists(embedding_index):
+        os.remove(embedding_index)
+
     # Remove from chats.json
     chats = load_chats()
 

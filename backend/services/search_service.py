@@ -1,7 +1,9 @@
 import math
 
 from openai import embeddings
+from services.faiss_service import load_index, search_index
 
+'''
 def cosine_similarity(vec1, vec2):
     dot_product = sum(a * b for a, b in zip(vec1, vec2))
 
@@ -9,21 +11,28 @@ def cosine_similarity(vec1, vec2):
     magnitude2 = math.sqrt(sum(b * b for b in vec2))
 
     return dot_product / (magnitude1 * magnitude2)
+'''
 
+def find_best_chunks(question_embedding, embedding_data,chat_id, top_k=3):
 
-def find_best_chunks(question_embedding, embedding_data,top_k=3):
+    if len(embedding_data) == 0:
+        return []
 
-    scored_chunks = []
+    index = load_index(chat_id)
 
-    for item in embedding_data:
-        print(item["filename"])
-        score = cosine_similarity(question_embedding, item["embedding"])
+    best_indices = search_index(
+        index,
+        question_embedding,
+        top_k
+    )
 
-        scored_chunks.append({
-            **item,
-            "score": score
-        })
+    best_chunks = []
 
-    scored_chunks.sort(key=lambda x: x["score"], reverse=True)
+    for i in best_indices:
 
-    return scored_chunks[:top_k]
+        if i == -1:
+            continue
+
+        best_chunks.append(embedding_data[i])
+
+    return best_chunks

@@ -9,7 +9,7 @@ os.makedirs(STORAGE_DIR, exist_ok=True)
 def get_file_path(chat_id):
     return os.path.join(STORAGE_DIR, f"{chat_id}.json")
 
-def load_embeddings(chat_id):
+def     load_embeddings(chat_id):
     
     file_path = get_file_path(chat_id)
     if not os.path.exists(file_path):

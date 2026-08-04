@@ -1,3 +1,5 @@
+from operator import index
+
 from dotenv import load_dotenv
 import os
 from typing import Optional
@@ -14,7 +16,9 @@ from services.chunk_service import chunk_text
 from services.embedding_service import create_embedding
 from services.chat_service import create_chat, get_all_chats,delete_chat
 import uuid
-from services.message_service import append_message,get_messages
+from services.message_service import append_message,get_messages,load_messages
+from services.faiss_service import build_index, save_index
+from services.tavily_service import search_web
 
 
 # Load environment variables
@@ -68,7 +72,8 @@ def chat(request: ChatRequest):
     # Find the most relevant chunk for the active chat only
     best_chunks = find_best_chunks(
         question_embedding,
-        embedding_data
+        embedding_data,
+        request.chat_id
     )
 
 
@@ -77,7 +82,6 @@ def chat(request: ChatRequest):
     for i, chunk in enumerate(best_chunks, start=1):
         print(f"\nChunk {i}")
         print(f"File: {chunk['filename']}")
-        print(f"Score: {chunk['score']:.4f}")
         print(chunk["text"][:300])   # First 300 characters
         print("-" * 50)
 
@@ -87,9 +91,14 @@ def chat(request: ChatRequest):
     )   
 
     # Get AI response using the retrieved chunk
+    conversation = load_messages(request.chat_id)
+    web_context = ""
     reply = get_ai_response(
         request.message,
-        context
+        context,
+        web_context,
+        conversation,
+        request.chat_id
     )
 
     if request.chat_id:
@@ -129,6 +138,8 @@ async def upload_pdf(
         })
 
     save_embeddings(chat_id,embedding_data)
+    index = build_index(embedding_data)
+    save_index(index, chat_id)
 
     return {
         "message": "File uploaded successfully",
@@ -174,3 +185,8 @@ def remove_chat(chat_id: str):
     return {
         "message": "Chat deleted successfully"
     }
+
+@app.get("/web-search")
+def web_search(query: str):
+
+    return search_web(query)
