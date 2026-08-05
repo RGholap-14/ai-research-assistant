@@ -24,12 +24,12 @@ def save_messages(chat_id, messages):
     with open(file_path, "w") as file:
         json.dump(messages, file, indent=4)
 
-def append_message(chat_id, sender, text):
+def append_message(chat_id, role, content):
     messages = load_messages(chat_id)
 
     messages.append({
-        "sender": sender,
-        "text": text
+        "role": role,
+        "content": content
     })
 
     save_messages(chat_id, messages)

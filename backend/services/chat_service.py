@@ -32,28 +32,28 @@ def get_all_chats():
     return load_chats()
 
 def delete_chat(chat_id):
-    # Delete embedding file
-    embedding_file = f"storage/{chat_id}.json"
-    if os.path.exists(embedding_file):
-        os.remove(embedding_file)
+        # Delete embedding file
+        embedding_file = f"storage/{chat_id}.json"
+        if os.path.exists(embedding_file):
+            os.remove(embedding_file)
 
-    # Delete messages file
-    message_file = f"storage/{chat_id}_messages.json"
-    if os.path.exists(message_file):
-        os.remove(message_file)
+        # Delete messages file
+        message_file = f"storage/{chat_id}_messages.json"
+        if os.path.exists(message_file):
+            os.remove(message_file)
 
-    # Delete FAISS index file
-    embedding_index = f"storage/embeddings/{chat_id}.index"
-    if os.path.exists(embedding_index):
-        os.remove(embedding_index)
+        # Delete FAISS index file
+        embedding_index = f"storage/{chat_id}.index"
+        if os.path.exists(embedding_index):
+            os.remove(embedding_index)
 
-    # Remove from chats.json
-    chats = load_chats()
+        # Remove from chats.json
+        chats = load_chats()
 
-    chats = [
-        chat
-        for chat in chats
-        if chat["chat_id"] != chat_id
-    ]
+        chats = [
+            chat
+            for chat in chats
+            if chat["chat_id"] != chat_id
+        ]
 
-    save_chats(chats)
+        save_chats(chats)

@@ -13,8 +13,8 @@ function ChatBox({ messages }) {
       {messages.map((msg, index) => (
         <Message
           key={index}
-          sender={msg.sender}
-          text={msg.text}
+          sender={msg.role}
+          text={msg.content}
         />
       ))}
     </div>

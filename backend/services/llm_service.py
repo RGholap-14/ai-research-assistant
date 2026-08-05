@@ -1,10 +1,14 @@
-from email.mime import message
-
 from openai import OpenAI
 import os
 from dotenv import load_dotenv
 import json
-from services.tool_service import execute_tool
+
+from services.embedding_service import search_pdf
+from services.tavily_service import search_web
+import json
+
+from services.embedding_service import search_pdf
+from services.tavily_service import search_web
 
 load_dotenv()
 
@@ -73,16 +77,25 @@ tools = [
 
 def get_ai_response(
     user_message: str,
-    context: str,
-    web_context: str,
-    conversation: list,
-    chat_id: str
+    chat_id: str,
+    context: str = "",
+    web_context: str = "",
+    conversation: list | None = None
 ):
 
+    if conversation is None:
+        conversation = []
+
+    print("========== CONVERSATION ==========")
+    print(conversation)
+    print("==================================")
+
+
+
     messages = [
-      {
-    "role": "system",
-    "content": f"""
+        {
+            "role": "system",
+            "content": f"""
 You are an AI Research Assistant.
 
 Uploaded Document Context:
@@ -97,13 +110,20 @@ Instructions:
 - Combine both when appropriate.
 - If neither has the answer, say so honestly.
 """
-}
+        }
     ] + conversation + [
         {
             "role": "user",
             "content": user_message
         }
     ]
+
+    print("========== MESSAGES ==========")
+
+    for i, msg in enumerate(messages):
+        print(i, msg)
+
+    print("==============================")
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -115,20 +135,45 @@ Instructions:
     message = response.choices[0].message
 
     if message.tool_calls:
+        tool_call = message.tool_calls[0]
+        tool_name = tool_call.function.name
+        tool_args = getattr(tool_call.function, "parsed_arguments", None)
+
+        if tool_args is None:
+            tool_args = getattr(tool_call.function, "arguments", None)
+            if isinstance(tool_args, str):
+                try:
+                    tool_args = json.loads(tool_args)
+                except json.JSONDecodeError:
+                    tool_args = {}
+
+        if tool_args is None:
+            tool_args = {}
+
         print("Tool Selected:")
-        print(message.tool_calls[0].function.name)
+        print(tool_name)
+        print(tool_args)
 
-        # Temporary response
-        return "Tool call detected."
+        if tool_name == "search_pdf":
+            query = tool_args.get("query")
+            tool_chat_id = tool_args.get("chat_id", chat_id)
+            tool_output = search_pdf(query, tool_chat_id)
+        elif tool_name == "search_web":
+            query = tool_args.get("query")
+            tool_output = search_web(query)
+        else:
+            tool_output = f"Tool {tool_name} is not supported."
 
-    ai_response = response.choices[0].message.content
+        return tool_output
+
+    ai_response = message.content
 
     # Save user message
     conversation.append(
         {
             "role": "user",
             "content": user_message
-        }
+        }   
     )
 
     # Save AI response
@@ -138,11 +183,5 @@ Instructions:
             "content": ai_response
         }
     )
-
-    # # Keep only recent messages
-    # MAX_MESSAGES = 10
-
-    # if len(conversation) > MAX_MESSAGES + 1:
-    #     conversation[:] = [conversation[0]] + conversation[-MAX_MESSAGES:]
 
     return ai_response

@@ -12,8 +12,8 @@ import { getChats,getMessages,deleteChat } from "./services/chatService";
 function App() {
   const [messages, setMessages] = useState([
     {
-      sender: "AI",
-      text: "Hello! Ask me anything."
+      role: "assistant",
+      content: "Hello! Ask me anything."
     }
   ]);
 
@@ -49,8 +49,8 @@ function App() {
   setMessages((prev) => [
     ...prev,
     {
-      sender: "You",
-      text: userMessage,
+      role: "user",
+      content: userMessage,
     },
   ]);
 
@@ -62,16 +62,16 @@ function App() {
     setMessages((prev) => [
       ...prev,
       {
-        sender: "AI",
-        text: data.reply,
+        role: "assistant",
+        content: data.reply,
       },
     ]);
   } catch (error) {
     setMessages((prev) => [
       ...prev,
       {
-        sender: "AI",
-        text: "Something went wrong.",
+        role: "assistant",
+        content: "Something went wrong.",
       },
     ]);
   }
@@ -82,8 +82,8 @@ function App() {
 
     setMessages([
         {
-            sender: "AI",
-            text: "Hello! Ask me anything."
+            role: "assistant",
+            content: "Hello! Ask me anything."
         }
     ]);
 
