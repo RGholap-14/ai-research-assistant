@@ -8,7 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from services.search_service import find_best_chunks
 from services.vector_store import load_embeddings, save_embeddings,delete_embeddings
-#from services.llm_service import get_ai_response
 from fastapi import UploadFile, File,Form
 import shutil
 from services.pdf_service import extract_text
@@ -62,50 +61,53 @@ def chat(request: ChatRequest):
             request.message
         )
 
-    # # Create embedding for the user's question
-    # question_embedding = create_embedding(request.message)
+    # Create embedding for the user's question
+    question_embedding = create_embedding(request.message)
 
-    # # Load stored embeddings
-    # embedding_data = load_embeddings((request.chat_id))
-
-
-    # print(f"Current Chat ID: {request.chat_id}")
-    # # Find the most relevant chunk for the active chat only
-    # best_chunks = find_best_chunks(
-    #     question_embedding,
-    #     embedding_data,
-    #     request.chat_id
-    # )
+    # Load stored embeddings
+    embedding_data = load_embeddings((request.chat_id))
 
 
-    # print("\n===== Retrieved Chunks =====")
+    print(f"Current Chat ID: {request.chat_id}")
+    # Find the most relevant chunk for the active chat only
+    best_chunks = find_best_chunks(
+        question_embedding,
+        embedding_data,
+        request.chat_id
+    )
 
-    # for i, chunk in enumerate(best_chunks, start=1):
-    #     print(f"\nChunk {i}")
-    #     print(f"File: {chunk['filename']}")
-    #     print(chunk["text"][:300])   # First 300 characters
-    #     print("-" * 50)
+
+    print("\n===== Retrieved Chunks =====")
+
+    for i, chunk in enumerate(best_chunks, start=1):
+        print(f"\nChunk {i}")
+        print(f"File: {chunk['filename']}")
+        print(chunk["text"][:300])   # First 300 characters
+        print("-" * 50)
 
 
-    # context = "\n\n".join(
-    # [chunk["text"] for chunk in best_chunks]
-    # )   
+    context = "\n\n".join(
+    [chunk["text"] for chunk in best_chunks]
+    )   
 
-    # # Get AI response using the retrieved chunk
-    # conversation = load_messages(request.chat_id)
-    # web_context = ""
-    # reply = get_ai_response(
-    #     request.message,
-    #     context,
-    #     web_context,
-    #     conversation,
-    #     request.chat_id
-    # )
+    # Get AI response using the retrieved chunk
+    conversation = load_messages(request.chat_id)
+    web_context = ""
+    reply = get_ai_response(
+        request.message,
+        context,
+        web_context,
+        conversation,
+        request.chat_id
+    )
 
     reply = get_ai_response(
     request.message,
+    context,
+    web_context,
+    conversation,
     request.chat_id
-    )
+)
 
     if request.chat_id:
         append_message(

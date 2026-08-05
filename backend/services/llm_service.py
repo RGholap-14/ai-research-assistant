@@ -1,60 +1,15 @@
 from openai import OpenAI
 import os
+import json
 from dotenv import load_dotenv
-import json
 
-from services.embedding_service import search_pdf
-from services.tavily_service import search_web
-import json
-
-from services.embedding_service import search_pdf
-from services.tavily_service import search_web
+from services.tool_service import execute_tool
 
 load_dotenv()
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-# Conversation history
-# conversation = [
-#     {
-#         "role": "system",
-#         "content": """
-# You are an AI Research Assistant.
-
-# Rules:
-# 1. Give accurate answers.
-# 2. Keep answers concise.
-# 3. Use bullet points.
-# 4. If you don't know the answer, say "I don't know."
-# 5. For programming questions, include a simple example.
-# 6. Avoid using filler phrases like "As an AI language model" or "I am not sure."
-# """
-#     }
-# ]
-
-
 tools = [
-    {
-        "type": "function",
-        "function": {
-            "name": "search_pdf",
-            "description": "Search uploaded PDF documents for relevant information.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "The user's search query"
-                    },
-                    "chat_id": {
-                        "type": "string"
-                    }
-                },
-                "required": ["query", "chat_id"],
-                
-            }
-        }
-    },
     {
         "type": "function",
         "function": {
@@ -77,20 +32,11 @@ tools = [
 
 def get_ai_response(
     user_message: str,
-    chat_id: str,
-    context: str = "",
-    web_context: str = "",
-    conversation: list | None = None
+    context: str,
+    web_context: str,
+    conversation: list,
+    chat_id: str
 ):
-
-    if conversation is None:
-        conversation = []
-
-    print("========== CONVERSATION ==========")
-    print(conversation)
-    print("==================================")
-
-
 
     messages = [
         {
@@ -105,25 +51,22 @@ Web Search Context:
 {web_context}
 
 Instructions:
-- Prefer uploaded documents when they answer the question.
-- Use web search only if needed.
-- Combine both when appropriate.
-- If neither has the answer, say so honestly.
+- Always answer using the uploaded document context if it contains the answer.
+- Use the web search tool only if the document context is insufficient.
+- Combine document context and web results only when necessary.
+- Keep answers concise.
 """
         }
-    ] + conversation + [
+    ]
+
+    messages.extend(conversation)
+
+    messages.append(
         {
             "role": "user",
             "content": user_message
         }
-    ]
-
-    print("========== MESSAGES ==========")
-
-    for i, msg in enumerate(messages):
-        print(i, msg)
-
-    print("==============================")
+    )
 
     response = client.chat.completions.create(
         model="gpt-4o-mini",
@@ -132,51 +75,73 @@ Instructions:
         tool_choice="auto"
     )
 
-    message = response.choices[0].message
+    assistant_message = response.choices[0].message
 
-    if message.tool_calls:
-        tool_call = message.tool_calls[0]
+    # ---------------------------------------------------------
+    # Tool Calling
+    # ---------------------------------------------------------
+    if assistant_message.tool_calls:
+
+        tool_call = assistant_message.tool_calls[0]
+
         tool_name = tool_call.function.name
-        tool_args = getattr(tool_call.function, "parsed_arguments", None)
 
-        if tool_args is None:
-            tool_args = getattr(tool_call.function, "arguments", None)
-            if isinstance(tool_args, str):
-                try:
-                    tool_args = json.loads(tool_args)
-                except json.JSONDecodeError:
-                    tool_args = {}
+        arguments = json.loads(tool_call.function.arguments)
 
-        if tool_args is None:
-            tool_args = {}
+        print(f"Tool Selected: {tool_name}")
 
-        print("Tool Selected:")
-        print(tool_name)
-        print(tool_args)
+        tool_result = execute_tool(
+            tool_name,
+            arguments
+        )
 
-        if tool_name == "search_pdf":
-            query = tool_args.get("query")
-            tool_chat_id = tool_args.get("chat_id", chat_id)
-            tool_output = search_pdf(query, tool_chat_id)
-        elif tool_name == "search_web":
-            query = tool_args.get("query")
-            tool_output = search_web(query)
-        else:
-            tool_output = f"Tool {tool_name} is not supported."
+        # Add assistant tool call
+        messages.append(
+            {
+                "role": "assistant",
+                "content": assistant_message.content,
+                "tool_calls": [
+                    {
+                        "id": tool_call.id,
+                        "type": "function",
+                        "function": {
+                            "name": tool_name,
+                            "arguments": tool_call.function.arguments
+                        }
+                    }
+                ]
+            }
+        )
 
-        return tool_output
+        # Add tool response
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": tool_result
+            }
+        )
 
-    ai_response = message.content
+        # Final LLM response
+        print(messages)
+        final_response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=messages
+        )
 
-    # Save user message
+        ai_response = final_response.choices[0].message.content
+
+    else:
+
+        ai_response = assistant_message.content
+
     conversation.append(
         {
             "role": "user",
             "content": user_message
-        }   
+        }
     )
 
-    # Save AI response
     conversation.append(
         {
             "role": "assistant",
