@@ -1,8 +1,8 @@
 function Header() {
     return (
         <header>
-            <h1>AI Research Assistant</h1>
-            <p>Learn React + Python + GenAI</p>
+            <h1> DocAssist</h1>
+            <p> Turn documents into conversations. ✨</p>
         </header>
     );
 }

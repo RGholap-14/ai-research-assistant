@@ -7,12 +7,13 @@ import { getHelloMessage } from "./services/api";
 import { sendChatMessage } from "./services/api";
 import FileUpload from "./components/FileUpload";
 import { getChats,getMessages,deleteChat } from "./services/chatService";
+import "./App.css";
 
 function App() {
   const [messages, setMessages] = useState([
     {
-      sender: "AI",
-      text: "Hello! Ask me anything."
+      role: "AI",
+      content: "Hello! Ask me anything."
     }
   ]);
 
@@ -38,8 +39,8 @@ function App() {
   setMessages((prev) => [
     ...prev,
     {
-      sender: "You",
-      text: userMessage,
+      role: "user",
+      content: userMessage,
     },
   ]);
 
@@ -51,16 +52,16 @@ function App() {
     setMessages((prev) => [
       ...prev,
       {
-        sender: "AI",
-        text: data.reply,
+        role: "AI",
+        content: data.reply,
       },
     ]);
   } catch (error) {
     setMessages((prev) => [
       ...prev,
       {
-        sender: "AI",
-        text: "Something went wrong.",
+        role: "AI",
+        content: "Something went wrong.",
       },
     ]);
   }
@@ -71,8 +72,8 @@ function App() {
 
     setMessages([
         {
-            sender: "AI",
-            text: "Hello! Ask me anything."
+            role: "AI",
+            content: "Hello! Ask me anything."
         }
     ]);
 
@@ -125,34 +126,43 @@ const createNewChat = async () => {
 
 useEffect(() => {
     const initialize = async () => {
-        await createNewChat();
-        await loadChats();
+
+        const existingChats = await getChats();
+
+        setChats(existingChats);
+
+        if (existingChats.length > 0) {
+            setChatId(existingChats[0].chat_id);
+            loadConversation(existingChats[0].chat_id);
+        } else {
+            const newChatId = await createNewChat();
+            setChatId(newChatId);
+            await loadChats();
+        }
     };
 
     initialize();
 }, []);
 
-useEffect(() => {
-    console.log("chatId changed:", chatId);
-}, [chatId]);
-
 const loadConversation = async (chatId) => {
-  const messages = await getMessages(chatId);
-  setMessages(messages);
+
+    const data = await getMessages(chatId);
+
+    const formatted = data.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+    }));
+
+    setMessages(formatted);
+
 };
 
   return (
-  <div style={{ display: "flex", height: "100vh" }}>
+  <div className="app">
 
     {/* Sidebar */}
-    <div
-      style={{
-        width: "250px",
-        borderRight: "1px solid #ccc",
-        padding: "20px",
-      }}
-    >
-      <button onClick={handleNewChat}>
+    <div className="sidebar">
+      <button style={{ background: "green", color: "white", border: "none", padding: "10px 20px", cursor: "pointer" }} onClick={handleNewChat}>
         + New Chat
       </button>
 
@@ -162,74 +172,98 @@ const loadConversation = async (chatId) => {
 
       {chats.map((chat) => (
         <div
-    key={chat.chat_id}
-    style={{
-        padding: "10px",
-        marginBottom: "10px",
-        border: "1px solid #ddd",
-    }}
+key={chat.chat_id}
+className={`chat-card ${
+chat.chat_id === chatId ? "active-chat" : ""
+}`}
 >
 
-    <div
-        onClick={() => setChatId(chat.chat_id)}
-        style={{ cursor: "pointer" }}
-    >
-        <strong>{chat.title}</strong>
-        <br />
-        <small>{chat.created_at}</small>
-    </div>
+<div
+className="chat-info"
+onClick={()=>{
+setChatId(chat.chat_id);
+loadConversation(chat.chat_id);
+}}
+>
 
-    <button
-        onClick={async () => {
+<div className="chat-title">
+💬 {chat.title}
+</div>
 
-            await deleteChat(chat.chat_id);
+<div className="chat-date">
+{chat.created_at}
+</div>
 
-            await loadChats();
+</div>
 
-            if (chat.chat_id === chatId) {
-                handleNewChat();
-            }
+<button
+className="delete-btn"
+onClick={async()=>{
 
-        }}
-    >
-        🗑 Delete
-    </button>
+await deleteChat(chat.chat_id);
 
-    </div>
+await loadChats();
+
+if(chat.chat_id===chatId){
+handleNewChat();
+}
+
+}}
+>
+
+🗑
+
+</button>
+
+</div>
+
       ))}
       
     </div>
 
+   
     {/* Main Area */}
-    <div style={{ flex: 1, padding: "40px" }}>
+<div className="main">
 
-      <Header />
+    <div className="header-section">
+        <Header />
+    </div>
 
-      <FileUpload
-        chatId={chatId}
-        file={file}
-        setFile={setFile}
-      />
+    <div className="upload-section">
+        <FileUpload
+            chatId={chatId}
+            file={file}
+            setFile={setFile}
+        />
+    </div>
 
-      <ChatBox messages={messages} />
+    <div className="chat-section">
+        <ChatBox messages={messages} />
+    </div>
 
-      <ChatInput
-        input={input}
-        setInput={setInput}
-        onSend={sendMessage}
-      />
+    <div className="input-section">
+        <ChatInput
+            input={input}
+            setInput={setInput}
+            onSend={sendMessage}
+        />
 
-      <button onClick={clearChat}>
-        Clear Chat
-      </button>
+        <button
+            className="clear-btn"
+            onClick={clearChat}
+        >
+            🗑 Clear Chat
+        </button>
 
-      <p>Current Chat: {chatId}</p>
+        {/* Remove this later */}
+        <p>Current Chat: {chatId}</p>
 
     </div>
 
-  </div>
-);
+</div>
 
+  </div>
+  );
 }
 
 export default App;
