@@ -2,9 +2,6 @@ import { useState,useEffect } from "react";
 import Header from "./components/Header";
 import ChatBox from "./components/ChatBox";
 import ChatInput from "./components/ChatInput";
-import BackendStatus from "./components/BackendStatus";
-import { getHelloMessage } from "./services/api";
-import { sendChatMessage } from "./services/api";
 import FileUpload from "./components/FileUpload";
 import { getChats,getMessages,deleteChat } from "./services/chatService";
 import "./App.css";
@@ -218,7 +215,17 @@ handleNewChat();
 </div>
 
       ))}
-      
+
+      <div className="sidebar-footer">
+        <button
+          className="clear-btn"
+          onClick={clearChat}
+          type="button"
+        >
+          🗑 Clear Chat
+        </button>
+        <p>Current Chat: {chatId}</p>
+      </div>
     </div>
 
    
@@ -247,17 +254,6 @@ handleNewChat();
             setInput={setInput}
             onSend={sendMessage}
         />
-
-        <button
-            className="clear-btn"
-            onClick={clearChat}
-        >
-            🗑 Clear Chat
-        </button>
-
-        {/* Remove this later */}
-        <p>Current Chat: {chatId}</p>
-
     </div>
 
 </div>
