@@ -1,7 +1,7 @@
-function Message({ sender, text }) {
+function Message({ role, content }) {
   return (
     <div style={{ marginBottom: "12px" }}>
-      <strong>{sender}:</strong> {text}
+      <strong>{role}:</strong> {content}
     </div>
   );
 }

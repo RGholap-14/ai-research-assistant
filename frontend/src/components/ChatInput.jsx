@@ -1,26 +1,29 @@
-function ChatInput({
-  input,
-  setInput,
-  onSend
-}) {
+import "./ChatInput.css";
+
+function ChatInput({ input, setInput, onSend }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        marginTop: "20px",
-        gap: "10px",
-      }}
-    >
+    <div className="input-container">
+
       <input
-        style={{ flex: 1 }}
+        className="chat-input"
+        type="text"
+        placeholder="Ask anything about your document..."
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        placeholder="Type your question..."
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            onSend();
+          }
+        }}
       />
 
-      <button onClick={onSend}>
-        Send
+      <button
+        className="send-button"
+        onClick={onSend}
+      >
+        ➤
       </button>
+
     </div>
   );
 }

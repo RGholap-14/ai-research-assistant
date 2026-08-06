@@ -1,8 +1,11 @@
+from multiprocessing import context
+
 from dotenv import load_dotenv
 import os
 from typing import Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from httpcore import request
 from pydantic import BaseModel
 from services.search_service import find_best_chunks
 from services.vector_store import load_embeddings, save_embeddings,delete_embeddings
@@ -14,8 +17,7 @@ from services.chunk_service import chunk_text
 from services.embedding_service import create_embedding
 from services.chat_service import create_chat, get_all_chats,delete_chat
 import uuid
-from services.message_service import append_message,get_messages
-
+from services.message_service import append_message, load_messages
 
 # Load environment variables
 load_dotenv()
@@ -53,7 +55,7 @@ def chat(request: ChatRequest):
     if request.chat_id:
         append_message(
             request.chat_id,
-            "You",
+            "user",
             request.message
         )
 
@@ -87,15 +89,25 @@ def chat(request: ChatRequest):
     )   
 
     # Get AI response using the retrieved chunk
+    # Load previous conversation
+    conversation = load_messages(request.chat_id)
+
+# No web search implemented yet
+    web_context = ""
+
+# Get AI response
     reply = get_ai_response(
         request.message,
-        context
+        context,
+        web_context,
+        conversation,
+        request.chat_id
     )
 
     if request.chat_id:
         append_message(
             request.chat_id,
-            "AI",
+            "assistant",
             reply
         )
 
@@ -163,8 +175,7 @@ def get_chats():
 
 @app.get("/messages")
 def fetch_messages(chat_id: str):
-
-    return get_messages(chat_id)
+    return load_messages(chat_id)
 
 @app.delete("/delete-chat")
 def remove_chat(chat_id: str):

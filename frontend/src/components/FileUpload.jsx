@@ -1,46 +1,59 @@
-import { useEffect, useRef } from "react";
-import { uploadDocument } from "../services/api";
+import "./FileUpload.css";
 
-function FileUpload({ chatId, file, setFile }) {
-  
-   const fileInputRef = useRef(null);  
-     useEffect(() => {
-        setFile(null);
+function FileUpload({ file, setFile, chatId }) {
+  const uploadFile = async () => {
+    if (!file) {
+      alert("Select a PDF first.");
+      return;
+    }
 
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
-    }, [chatId]);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("chat_id", chatId);
 
+    try {
+      const response = await fetch("http://127.0.0.1:8000/upload", {
+        method: "POST",
+        body: formData,
+      });
 
-   const handleUpload = async () => {
-        if (!file) return;
+      const data = await response.json();
+      alert(data.message);
+    } catch (err) {
+      alert("Upload failed.");
+    }
+  };
 
-        try {
-            const data = await uploadDocument(file,chatId); // Pass the chatId to the uploadDocument function
-            alert(
-                    `Created ${data.chunks} chunks and ${data.embeddings} embeddings`
-                  );// Log the number of embeddings from the backend
-
-        } catch (error) {
-            alert(error.message);
-        }
-        };
   return (
-    <div>
+    <div className="upload-card">
+
+      <h3>📄 Upload Document</h3>
+
+      <p>
+        Drag & Drop or Browse your PDF
+      </p>
+
       <input
-        ref={fileInputRef}
         type="file"
-        accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.ppt,.pptx"
+        accept=".pdf"
         onChange={(e) => setFile(e.target.files[0])}
       />
 
-      <button onClick={handleUpload}>Upload Document</button>
+      {file && (
+        <div className="selected-file">
+          📄 {file.name}
+        </div>
+      )}
 
-      {file && <p>Selected: {file.name}</p>}
+      <button
+        className="upload-btn"
+        onClick={uploadFile}
+      >
+        Upload Document
+      </button>
+
     </div>
   );
 }
 
 export default FileUpload;
-

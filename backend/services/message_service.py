@@ -1,38 +1,46 @@
 import json
 import os
 
-STORAGE_FOLDER = "storage"
+MESSAGE_DIR = os.path.join("storage", "messages")
+os.makedirs(MESSAGE_DIR, exist_ok=True)
 
 
-def get_message_file(chat_id):
-    return os.path.join(STORAGE_FOLDER, f"{chat_id}_messages.json")
+def _message_file(chat_id: str):
+    return os.path.join(MESSAGE_DIR, f"{chat_id}.json")
 
 
-def load_messages(chat_id):
-    file_path = get_message_file(chat_id)
+def load_messages(chat_id: str):
+    filepath = _message_file(chat_id)
 
-    if not os.path.exists(file_path):
+    if not os.path.exists(filepath):
         return []
 
-    with open(file_path, "r") as file:
+    with open(filepath, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
-def save_messages(chat_id, messages):
-    file_path = get_message_file(chat_id)
+def save_messages(chat_id: str, messages):
+    filepath = _message_file(chat_id)
 
-    with open(file_path, "w") as file:
+    with open(filepath, "w", encoding="utf-8") as file:
         json.dump(messages, file, indent=4)
 
-def append_message(chat_id, sender, text):
+
+def append_message(chat_id: str, role: str, content: str):
     messages = load_messages(chat_id)
 
-    messages.append({
-        "sender": sender,
-        "text": text
-    })
+    messages.append(
+        {
+            "role": role,
+            "content": content,
+        }
+    )
 
     save_messages(chat_id, messages)
 
-def get_messages(chat_id):
-    return load_messages(chat_id)
+
+def clear_messages(chat_id: str):
+    filepath = _message_file(chat_id)
+
+    if os.path.exists(filepath):
+        os.remove(filepath)
